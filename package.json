@@ -8,7 +8,8 @@
     "preview": "vite preview --port 4173 --strictPort --host 127.0.0.1",
     "test:e2e": "playwright test",
     "crawl:faber": "node scripts/crawl-faber.mjs",
-    "measure:vikan": "node scripts/measure-vikan.mjs"
+    "measure:vikan": "node scripts/measure-vikan.mjs",
+    "export:static": "node scripts/export-static-data.mjs"
   },
   "dependencies": {
     "@fontsource/inter": "^5.3.0",

@@ -1,4 +1,9 @@
 {
+  "build": {
+    "env": {
+      "VITE_DATA_MODE": "static"
+    }
+  },
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]
