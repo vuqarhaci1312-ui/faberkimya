@@ -11,7 +11,7 @@ import {
   sortProducts,
 } from "../data/catalog";
 import { filterParentGroups, filterSubcategories } from "../data/catalogFilters";
-import { groupForSlug } from "../data/categoryTree";
+import { groupForSlug, menuCategory, menuKeyBySlug } from "../data/categoryTree";
 import type { Category, Product } from "../data/types";
 import { categoryTitleKey } from "../i18n/categoryKeys";
 import { useI18n } from "../i18n/I18nProvider";
@@ -28,9 +28,12 @@ export function CatalogPage() {
   const lang = useLang();
   const path = useLangPath();
   const { t, categoryName } = useI18n();
-  const categoryText = (item: Category) => categoryName(item.slug, "") || (categoryTitleKey[item.slug] ? t(categoryTitleKey[item.slug]) : "") || item.name;
+  const categoryText = (item: { slug: string; name?: string }) => {
+    const key = menuKeyBySlug[item.slug] || categoryTitleKey[item.slug];
+    return (key ? t(key) : "") || categoryName(item.slug, "") || item.name || "";
+  };
   const [remote, setRemote] = useState<Product[] | null>(null);
-  const category = categorySlug ? getCategory(categorySlug) : undefined;
+  const category = categorySlug ? (getCategory(categorySlug) ?? menuCategory(categorySlug)) : undefined;
   useEffect(() => {
     let cancelled = false;
     fetchProducts(lang, { category: categorySlug, sort })

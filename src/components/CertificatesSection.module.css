@@ -1,0 +1,146 @@
+.section {
+  width: min(1296px, calc(100% - 32px));
+  margin: 80px auto 0;
+}
+
+.inner {
+  display: grid;
+  gap: 18px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 40px;
+  letter-spacing: -0.02em;
+  color: #111827;
+}
+
+.viewAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: #012f6c;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.25s ease;
+}
+
+.viewAll:hover,
+.viewAll:focus-visible {
+  background: #0057b8;
+}
+
+.viewport {
+  overflow: hidden;
+  border-radius: 32px;
+}
+
+.track {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-x pan-y;
+}
+
+.track::-webkit-scrollbar {
+  display: none;
+}
+
+.trackDragging {
+  cursor: grabbing;
+  scroll-snap-type: none;
+}
+
+.slide {
+  flex: 0 0 min(80%, 340px);
+  margin: 0;
+  scroll-snap-align: start;
+  border-radius: 16px;
+  overflow: visible;
+  padding: 10px;
+  background: #ffffff;
+  box-shadow: 0 8px 28px rgba(1, 47, 108, 0.1);
+}
+
+.slide img {
+  width: 100%;
+  height: auto;
+  display: block;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .slide {
+    flex-basis: calc((100% - 18px) / 2);
+  }
+}
+
+@media (min-width: 1100px) {
+  .slide {
+    flex-basis: calc((100% - 54px) / 4);
+  }
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.dot,
+.dotOn {
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  background: rgba(1, 47, 108, 0.28);
+}
+
+.dotOn {
+  width: 10px;
+  height: 10px;
+  background: #012f6c;
+}
+
+@media (max-width: 767px) {
+  .section {
+    width: calc(100% - 24px);
+    margin-top: 56px;
+  }
+  .heading {
+    font-size: 24px;
+    line-height: 32px;
+  }
+  .viewport {
+    border-radius: 20px;
+  }
+  .slide {
+    border-radius: 16px;
+  }
+}

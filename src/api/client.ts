@@ -56,3 +56,24 @@ export async function submitForm(formKey: string, lang: string, payload: Record<
     body: JSON.stringify({ ...payload, idempotency_key: idempotency, page: window.location.pathname, lang }),
   });
 }
+export type Certificate = {
+  id: number;
+  title: string;
+  image: string;
+  width: number;
+  height: number;
+};
+
+export function fetchCertificates() {
+  return request<{ items: Certificate[] }>(`/certificates`);
+}
+
+export type Partner = {
+  id: number;
+  name: string;
+  logo: string;
+};
+
+export function fetchPartners() {
+  return request<{ items: Partner[] }>(`/partners`);
+}

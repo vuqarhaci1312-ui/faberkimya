@@ -74,3 +74,8 @@
 @media (max-width: 767px) {
   .wrap { width: min(1360px, calc(100% - 32px)); }
 }
+
+/* Uzun, boşluqsuz sözlər səhifəni yana sürüşdürməsin (məs. admin-dən daxil edilən mətn). */
+p, li, h1, h2, h3, h4, blockquote, dd, td, th, label, span, a {
+  overflow-wrap: break-word;
+}

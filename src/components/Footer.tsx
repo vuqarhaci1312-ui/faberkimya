@@ -1,13 +1,13 @@
 import { Link } from "react-router-dom";
-import { categories, company } from "../data/catalog";
+import { company } from "../data/catalog";
+import { categoryTree } from "../data/categoryTree";
 import { useI18n } from "../i18n/I18nProvider";
-import { categoryTitleKey } from "../i18n/categoryKeys";
 import { useLangPath } from "../i18n/langPath";
 import styles from "./Footer.module.css";
 
 export function Footer() {
   const path = useLangPath();
-  const { t, categoryName } = useI18n();
+  const { t } = useI18n();
   return (
     <footer className={styles.footer}>
       <div className={styles.grid}>
@@ -20,13 +20,9 @@ export function Footer() {
           <h2>{t("nav.products", "Məhsullar")}</h2>
           <ul>
             <li><Link to={path("/mehsullar")}>{t("nav.all_products", "Bütün məhsullar")}</Link></li>
-            {categories.slice(0, 8).map((category) => {
-              const key = categoryTitleKey[category.slug];
-              const name = categoryName(category.slug, "") || (key ? t(key) : "") || category.name;
-              return (
-                <li key={category.slug}><Link to={path(`/mehsullar/${category.slug}`)}>{name}</Link></li>
-              );
-            })}
+            {categoryTree.map((group) => (
+              <li key={group.parent.slug}><Link to={path(`/mehsullar/${group.parent.slug}`)}>{t(group.parent.key)}</Link></li>
+            ))}
           </ul>
         </div>
         <div>

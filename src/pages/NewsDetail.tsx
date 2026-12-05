@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { fetchNews, fetchNewsItem } from "../api/client";
-import type { HomeNewsItem, NewsBlock } from "../data/homeNews";
+import type { HomeNewsItem, NewsBlock } from "../data/newsTypes";
 import { Breadcrumb } from "../components/Breadcrumb";
-import { getHomeNewsItemBySlug, homeNewsItems } from "../data/homeNews";
 import { useI18n } from "../i18n/I18nProvider";
 import { useLang, useLangPath } from "../i18n/langPath";
 import styles from "./NewsDetail.module.css";
@@ -57,19 +56,21 @@ export function NewsDetailPage() {
   const lang = useLang();
   const path = useLangPath();
   const { t } = useI18n();
-  const fallback = slug ? getHomeNewsItemBySlug(slug) : undefined;
-  const [article, setArticle] = useState(fallback);
+  const [article, setArticle] = useState<HomeNewsItem | undefined>(undefined);
+  const [loading, setLoading] = useState(true);
   const [relatedRemote, setRelatedRemote] = useState<HomeNewsItem[] | null>(null);
   useEffect(() => {
     if (!slug) return;
+    setLoading(true);
     fetchNewsItem(lang, slug)
       .then((data) => {
         const item = data.item as HomeNewsItem;
-        setArticle({ ...fallback, ...item, id: item.slug, to: `/${lang}/blog/${item.slug}`, blocks: item.blocks ?? fallback?.blocks ?? [] });
+        setArticle({ ...item, id: item.slug, to: `/${lang}/blog/${item.slug}`, blocks: item.blocks ?? [] });
       })
-      .catch(() => setArticle(fallback));
+      .catch(() => setArticle(undefined))
+      .finally(() => setLoading(false));
     fetchNews(lang)
-      .then((data) => setRelatedRemote(data.items as HomeNewsItem[]))
+      .then((data) => setRelatedRemote((data.items as HomeNewsItem[]).map((item) => ({ ...item, id: item.slug }))))
       .catch(() => setRelatedRemote(null));
   }, [lang, slug]);
 
@@ -79,18 +80,19 @@ export function NewsDetailPage() {
   }, [article]);
 
   if (!article) {
+    if (loading) return null;
     return (
       <div className={styles.page}>
-        <Breadcrumb items={[{ label: "Ana səhifə", to: "/" }, { label: "Xəbər tapılmadı" }]} />
-        <h1>Xəbər tapılmadı</h1>
+        <Breadcrumb items={[{ label: t("nav.home", "Ana səhifə"), to: path("/") }, { label: t("news.notfound", "Xəbər tapılmadı") }]} />
+        <h1>{t("news.notfound", "Xəbər tapılmadı")}</h1>
         <p>
-          <Link to="/">Ana səhifəyə qayıt</Link>
+          <Link to={path("/")}>{t("news.back", "Ana səhifəyə qayıt")}</Link>
         </p>
       </div>
     );
   }
 
-  const relatedSource = relatedRemote ?? homeNewsItems;
+  const relatedSource = relatedRemote ?? [];
   const related = relatedSource.filter((item) => (item.slug || item.id) !== article.slug && item.id !== article.id).slice(0, 3);
 
   return (

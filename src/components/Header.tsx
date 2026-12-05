@@ -11,8 +11,8 @@ import { menuIconBySlug } from "../data/menuIcons";
 import styles from "./Header.module.css";
 
 const groups = categoryTree.map((group) => ({
-  label: group.parent!.name,
-  slug: group.parent!.slug,
+  key: group.parent.key,
+  slug: group.parent.slug,
   items: group.children,
 }));
 
@@ -96,11 +96,13 @@ export function Header() {
     setLangsOpen(false);
   }
 
-  function labelFor(slug: string, name: string) {
+  function labelFor(slug: string, key?: string) {
+    const translated = key ? t(key) : "";
+    if (translated) return translated;
     const fromApi = categoryName(slug, "");
     if (fromApi) return fromApi;
-    const key = categoryTitleKey[slug];
-    return (key ? t(key) : "") || name;
+    const fallbackKey = categoryTitleKey[slug];
+    return fallbackKey ? t(fallbackKey) : "";
   }
 
   function submitSearch(event: FormEvent) {
@@ -124,6 +126,7 @@ export function Header() {
           </li>
           <li><NavLink to={path("/sirket")}>{t("nav.about", "Şirkət haqqında")}</NavLink></li>
           <li><NavLink to={path("/kataloqlar")}>{t("nav.catalogs", "Kataloqlar")}</NavLink></li>
+          <li><NavLink to={path("/sertifikatlar")}>{t("nav.certificates", "Sertifikatlar")}</NavLink></li>
           <li><NavLink to={path("/elaqe")}>{t("nav.contact_us", "Bizimlə əlaqə")}</NavLink></li>
         </ul>
       </nav>
@@ -176,21 +179,21 @@ export function Header() {
               <button type="button" className={styles.close} aria-label="Bağla" onClick={() => { setProductsOpen(false); setActiveGroup(null); }}>×</button>
               {groups.map((group) => (
                 <button
-                  key={group.label}
+                  key={group.slug}
                   type="button"
-                  className={`${styles.row} ${activeGroup === group.label ? styles.rowOn : ""}`}
-                  aria-expanded={activeGroup === group.label}
-                  onClick={() => setActiveGroup(group.label)}
+                  className={`${styles.row} ${activeGroup === group.slug ? styles.rowOn : ""}`}
+                  aria-expanded={activeGroup === group.slug}
+                  onClick={() => setActiveGroup(group.slug)}
                 >
-                  <span>{labelFor(group.slug, group.label)}</span>
+                  <span>{labelFor(group.slug, group.key)}</span>
                   <Arrow />
                 </button>
               ))}
             </div>
             {activeGroup ? (
               <div className={styles.sub}>
-                {groups.find((group) => group.label === activeGroup)?.items.map((category) => (
-                  <Link key={category.slug} to={path(`/mehsullar/${category.slug}`)}><img src={iconForSlug(category.slug)} alt="" />{labelFor(category.slug, category.name)}</Link>
+                {groups.find((group) => group.slug === activeGroup)?.items.map((category) => (
+                  <Link key={category.slug} to={path(`/mehsullar/${category.slug}`)}><img src={iconForSlug(category.slug)} alt="" />{labelFor(category.slug, category.key)}</Link>
                 ))}
                 <Link to={path("/mehsullar")}>{t("nav.all_products", "Bütün məhsullar")}</Link>
               </div>
@@ -210,7 +213,7 @@ export function Header() {
             )}
             <p className={styles.mobileBarTitle}>
               {mobileScreen === "items" && mobileGroup
-                ? labelFor(mobileGroup.slug, mobileGroup.label)
+                ? labelFor(mobileGroup.slug, mobileGroup.key)
                 : mobileScreen === "groups"
                   ? t("nav.products")
                   : t("brand.name")}
@@ -242,6 +245,12 @@ export function Header() {
                     </Link>
                   </li>
                   <li>
+                    <Link className={styles.mobileRow} to={path("/sertifikatlar")} onClick={closeMobileMenu}>
+                      <span>{t("nav.certificates", "Sertifikatlar")}</span>
+                      <Arrow />
+                    </Link>
+                  </li>
+                  <li>
                     <Link className={styles.mobileRow} to={path("/elaqe")} onClick={closeMobileMenu}>
                       <span>{t("nav.contact_us")}</span>
                       <Arrow />
@@ -267,14 +276,14 @@ export function Header() {
                           setMobileScreen("items");
                         }}
                       >
-                        <span>{labelFor(group.slug, group.label)}</span>
+                        <span>{labelFor(group.slug, group.key)}</span>
                         <Arrow />
                       </button>
                     </li>
                   ))}
                 </ul>
               </nav>
-              <nav className={styles.mobilePane} aria-label={mobileGroup?.label ?? "Alt kateqoriyalar"}>
+              <nav className={styles.mobilePane} aria-label={mobileGroup ? labelFor(mobileGroup.slug, mobileGroup.key) : "Alt kateqoriyalar"}>
                 <ul className={styles.mobileMenu}>
                   {mobileGroup ? (
                     <li>
@@ -293,7 +302,7 @@ export function Header() {
                       >
                         <span className={styles.mobileRowLabel}>
                           <img src={iconForSlug(category.slug)} alt="" />
-                          {labelFor(category.slug, category.name)}
+                          {labelFor(category.slug, category.key)}
                         </span>
                         <Arrow />
                       </Link>
