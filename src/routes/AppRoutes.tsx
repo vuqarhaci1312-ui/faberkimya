@@ -4,6 +4,7 @@ import { LangLayout } from "../i18n/LangLayout";
 import { AboutPage } from "../pages/About";
 import { CatalogPage } from "../pages/Catalog";
 import { CatalogsPage } from "../pages/Catalogs";
+import { CertificatesPage } from "../pages/Certificates";
 import { ContactPage } from "../pages/Contact";
 import { FeedbackPage } from "../pages/Feedback";
 import { HomePage } from "../pages/Home";
@@ -31,6 +32,7 @@ export function AppRoutes() {
           <Route path="sirket" element={<AboutPage />} />
           <Route path="elaqe" element={<ContactPage />} />
           <Route path="kataloqlar" element={<CatalogsPage />} />
+          <Route path="sertifikatlar" element={<CertificatesPage />} />
           <Route path="ekse-elaqe" element={<FeedbackPage />} />
           <Route path="blog/:slug" element={<NewsDetailPage />} />
           <Route path="*" element={<NotFoundPage />} />

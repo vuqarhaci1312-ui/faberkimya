@@ -198,6 +198,12 @@
   object-fit: contain;
   display: block;
 }
+.trustedName {
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #012f6c;
+}
 @keyframes trustedMarquee {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(-50%, 0, 0); }

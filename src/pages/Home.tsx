@@ -4,7 +4,9 @@ import { submitForm } from "../api/client";
 import { useI18n } from "../i18n/I18nProvider";
 import { useLang, useLangPath } from "../i18n/langPath";
 import { CategoryExplorer } from "../components/CategoryExplorer";
+import { CertificatesSection } from "../components/CertificatesSection";
 import { HomeNewsSection } from "../components/HomeNewsSection";
+import { usePartners } from "../api/usePartners";
 import { company } from "../data/catalog";
 import styles from "./Home.module.css";
 
@@ -19,11 +21,14 @@ const highlights = [
   { titleKey: "feature.standards", labelKey: "feature.marks", icon: "/media/highlights/beynelxalq-standartlar.png", to: "/kataloqlar" },
 ];
 
-const logos = Array.from({ length: 12 }, (_, index) => `/media/vikan/logos/${index}.webp`);
 
 export function HomePage() {
   const lang = useLang();
   const path = useLangPath();
+  const partners = usePartners();
+  const partnerLoop = partners && partners.length > 0
+    ? Array.from({ length: Math.max(1, Math.ceil(8 / partners.length)) }, () => partners).flat()
+    : [];
   const { t } = useI18n();
   const [sending, setSending] = useState(false);
   const [formError, setFormError] = useState(false);
@@ -170,23 +175,30 @@ export function HomePage() {
           ))}
         </div>
       </div>
-      <section className={styles.trusted} aria-label="Partnyorlar">
-        <div className={styles.trustedMarquee} aria-hidden="false">
-          <div className={styles.trustedViewport}>
-            <div className={styles.trustedTrack}>
-              {[0, 1].map((copy) => (
-                <ul key={copy} className={styles.trustedSet} aria-hidden={copy === 1}>
-                  {logos.map((src, logoIndex) => (
-                    <li key={`${copy}-${logoIndex}`}>
-                      <img src={src} alt="" loading="lazy" decoding="async" />
-                    </li>
-                  ))}
-                </ul>
-              ))}
+      {partnerLoop.length > 0 && (
+        <section className={styles.trusted} aria-label="Partnyorlar">
+          <div className={styles.trustedMarquee}>
+            <div className={styles.trustedViewport}>
+              <div className={styles.trustedTrack}>
+                {[0, 1].map((copy) => (
+                  <ul key={copy} className={styles.trustedSet} aria-hidden={copy === 1}>
+                    {partnerLoop.map((partner, index) => (
+                      <li key={`${copy}-${index}`}>
+                        {partner.logo ? (
+                          <img src={partner.logo} alt={copy === 0 ? partner.name : ""} loading="lazy" decoding="async" />
+                        ) : (
+                          <span className={styles.trustedName}>{partner.name}</span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
+      <CertificatesSection />
       <section className={styles.contactSection} aria-labelledby="home-contact-heading">
         <div className={styles.contactInner}>
           <div className={styles.contactIntro}>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { fetchNews } from "../api/client";
-import { homeNewsItems, type HomeNewsItem } from "../data/homeNews";
+import type { HomeNewsItem } from "../data/newsTypes";
 import { useI18n } from "../i18n/I18nProvider";
 import { useLang } from "../i18n/langPath";
 import styles from "./HomeNewsSection.module.css";
@@ -10,26 +10,24 @@ export function HomeNewsSection() {
   const trackRef = useRef<HTMLDivElement>(null);
   const lang = useLang();
   const { t } = useI18n();
-  const [items, setItems] = useState(homeNewsItems);
+  const [items, setItems] = useState<HomeNewsItem[] | null>(null);
   useEffect(() => {
+    let active = true;
     fetchNews(lang)
       .then((data) => {
-        const remote = data.items as HomeNewsItem[];
-        if (remote.length) {
-          setItems(remote.map((item, index) => {
-            const base = homeNewsItems.find((news) => news.slug === item.slug) ?? homeNewsItems[index];
-            return {
-              ...base,
-              ...item,
-              title: item.title || base?.title || "",
-              subtitle: item.subtitle || base?.subtitle || "",
-              id: item.slug || base?.id,
-              to: item.to || `/${lang}/blog/${item.slug}`,
-            };
-          }));
-        }
+        if (!active) return;
+        setItems((data.items as HomeNewsItem[]).map((item) => ({
+          ...item,
+          id: item.slug,
+          to: item.to || `/${lang}/blog/${item.slug}`,
+        })));
       })
-      .catch(() => undefined);
+      .catch(() => {
+        if (active) setItems([]);
+      });
+    return () => {
+      active = false;
+    };
   }, [lang]);
 
   const scroll = useCallback((direction: -1 | 1) => {
@@ -40,6 +38,8 @@ export function HomeNewsSection() {
     const gap = parseFloat(getComputedStyle(el).columnGap || "0") || 0;
     el.scrollBy({ left: direction * (slide.offsetWidth + gap), behavior: "smooth" });
   }, []);
+
+  if (!items || items.length === 0) return null;
 
   return (
     <section id="xeberler" className={styles.section} aria-labelledby="home-news-heading">
