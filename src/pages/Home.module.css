@@ -738,3 +738,39 @@
   }
   .heroFlyoutIcon img { width: 26px; height: 26px; object-fit: contain; }
 }
+
+/* Panel colours: crisp light panel next to the light-blue rail. */
+@media (min-width: 1200px) {
+  .heroFlyout {
+    background: #f5f9ff;
+    box-shadow: 0 22px 54px rgba(1, 47, 108, 0.24);
+  }
+  .heroFlyoutList > .heroRailHead {
+    color: var(--blue);
+    font-weight: 700;
+  }
+  .heroFlyoutList li { border-bottom-color: #dde8f5; }
+  .heroFlyoutList ul { overflow-x: hidden; }
+  .heroFlyoutList li a {
+    padding: 12px 10px;
+    margin: 0;
+    border-radius: 10px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .heroFlyoutList li a:hover {
+    padding-left: 10px;
+    background: #e3eefb;
+    color: var(--blue);
+  }
+  .heroFlyoutAll {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 14px;
+    transition: background 0.15s ease;
+  }
+  .heroFlyoutAll:hover { background: var(--blue); text-decoration: none; }
+}
