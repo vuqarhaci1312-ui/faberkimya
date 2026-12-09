@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { SUPPORTED_LANGS } from "../i18n/I18nProvider";
 import { stripLangPrefix, useLang } from "../i18n/langPath";
+import { ContactDock } from "./ContactDock";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 import { MobileTabBar } from "./MobileTabBar";
@@ -58,6 +59,7 @@ export function Layout() {
       </main>
       <Footer />
       <MobileTabBar />
+      <ContactDock />
     </div>
   );
 }

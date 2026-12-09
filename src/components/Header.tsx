@@ -7,7 +7,6 @@ import { categoryTitleKey } from "../i18n/categoryKeys";
 import { stripLangPrefix, useLang, useLangPath } from "../i18n/langPath";
 import { categoryTree } from "../data/categoryTree";
 import { menuIconFile } from "../data/menuIcons";
-import { Chevron } from "./Chevron";
 import styles from "./Header.module.css";
 
 const groups = categoryTree.map((group) => ({
@@ -26,8 +25,6 @@ export function Header() {
   const lang = useLang();
   const { t, categoryName } = useI18n();
   const [menu, setMenu] = useState<"mobile" | null>(null);
-  const [productsOpen, setProductsOpen] = useState(false);
-  const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [mobileScreen, setMobileScreen] = useState<"main" | "groups" | "items">("main");
   const [mobileGroup, setMobileGroup] = useState<(typeof groups)[number] | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -35,12 +32,13 @@ export function Header() {
   const langMenuRef = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState("");
   const searchId = useId();
+  const searchRef = useRef<HTMLFormElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setMenu(null);
-    setProductsOpen(false);
-    setActiveGroup(null);
     setSearchOpen(false);
+    setQuery("");
     setLangsOpen(false);
     setMobileScreen("main");
     setMobileGroup(null);
@@ -77,6 +75,20 @@ export function Header() {
   }, [menu]);
 
   useEffect(() => {
+    if (!searchOpen) return;
+    const onPointer = (event: MouseEvent) => {
+      if (!searchRef.current?.contains(event.target as Node) && !query.trim()) setSearchOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    return () => document.removeEventListener("mousedown", onPointer);
+  }, [searchOpen, query]);
+
+  function openSearch() {
+    setSearchOpen(true);
+    window.setTimeout(() => searchInputRef.current?.focus(), 60);
+  }
+
+  useEffect(() => {
     if (!langsOpen) return;
     const onPointer = (event: MouseEvent) => {
       if (!langMenuRef.current?.contains(event.target as Node)) setLangsOpen(false);
@@ -108,23 +120,12 @@ export function Header() {
   }
 
   return (
-    <header className={`${styles.header} ${styles.solid}`}>
+    <header className={`${styles.header} ${styles.solid} ${searchOpen ? styles.searching : ""}`}>
       <Link className={styles.logo} to={path("/")} aria-label="Faberkimya ana səhifə">
         {company.logo ? <img src={company.logo} alt="Faberkimya" /> : <span>Faberkimya</span>}
       </Link>
       <nav className={styles.nav} aria-label="Əsas">
         <ul>
-          <li>
-            <button
-              type="button"
-              className={`${styles.productsBtn} ${productsOpen ? styles.productsBtnOn : ""}`}
-              aria-expanded={productsOpen}
-              onClick={() => { setProductsOpen((open) => !open); setActiveGroup(groups[0]?.slug ?? null); }}
-            >
-              {t("nav.products", "Məhsullar")}
-              <Chevron direction="down" size={14} />
-            </button>
-          </li>
           <li><NavLink to={path("/sirket")}>{t("nav.about", "Şirkət haqqında")}</NavLink></li>
           <li><NavLink to={path("/kataloqlar")}>{t("nav.catalogs", "Kataloqlar")}</NavLink></li>
           <li><NavLink to={path("/sertifikatlar")}>{t("nav.certificates", "Sertifikatlar")}</NavLink></li>
@@ -132,32 +133,67 @@ export function Header() {
         </ul>
       </nav>
       <div className={styles.tools}>
-        <button type="button" className={styles.tool} aria-label={t("nav.search")} onClick={() => setSearchOpen(true)}>
-          <SearchIcon /> {t("nav.search")}
-        </button>
+        <form
+          ref={searchRef}
+          className={`${styles.searchBar} ${searchOpen ? styles.searchBarOpen : ""}`}
+          onSubmit={submitSearch}
+          role="search"
+        >
+          <button
+            type="button"
+            className={styles.searchToggle}
+            aria-label={t("nav.search")}
+            aria-expanded={searchOpen}
+            onClick={() => {
+              if (!searchOpen) openSearch();
+              else if (query.trim()) searchRef.current?.requestSubmit();
+              else searchInputRef.current?.focus();
+            }}
+          >
+            <SearchIcon />
+            <span className={styles.searchLabel} aria-hidden={searchOpen}>{t("nav.search")}</span>
+          </button>
+          <label htmlFor={searchId} className={styles.srOnly}>{t("nav.search")}</label>
+          <input
+            ref={searchInputRef}
+            id={searchId}
+            className={styles.searchInput}
+            type="search"
+            value={query}
+            placeholder={`${t("nav.search")}…`}
+            tabIndex={searchOpen ? 0 : -1}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                setQuery("");
+                setSearchOpen(false);
+              }
+            }}
+          />
+        </form>
         <div className={styles.langMenu} ref={langMenuRef}>
           <button
             type="button"
-            className={styles.icon}
-            aria-label={t("lang.switcher_label")}
+            className={styles.langTrigger}
+            aria-label={`${t("lang.switcher_label")}: ${lang.toUpperCase()}`}
             aria-expanded={langsOpen}
             aria-haspopup="listbox"
             onClick={() => setLangsOpen((open) => !open)}
           >
-            <GlobeIcon />
+            <img src={flagSrc(lang, "1x1")} alt="" />
           </button>
           {langsOpen ? (
             <ul className={styles.langList} role="listbox" aria-label={t("lang.switcher_label")}>
-              {SUPPORTED_LANGS.map((code) => (
+              {SUPPORTED_LANGS.filter((code) => code !== lang).map((code) => (
                 <li key={code}>
                   <button
                     type="button"
                     role="option"
-                    aria-selected={code === lang}
-                    className={code === lang ? styles.langOptionOn : styles.langOption}
+                    aria-selected={false}
+                    className={styles.langOption}
                     onClick={() => chooseLang(code)}
                   >
-                    <Flag code={code} />
+                    <img className={styles.flag} src={flagSrc(code, "4x3")} alt="" />
                     <span>{code.toUpperCase()}</span>
                   </button>
                 </li>
@@ -165,75 +201,10 @@ export function Header() {
             </ul>
           ) : null}
         </div>
-        <a className={styles.icon} href={company.phoneHrefs[0]} aria-label={company.phones[0]}>
-          <PhoneIcon />
-        </a>
         <button type="button" className={styles.burger} aria-label="Menyunu aç" onClick={openMobileMenu}>
           <span /><span /><span />
         </button>
       </div>
-      {productsOpen ? (
-        <>
-          <button type="button" className={styles.scrim} aria-label="Menyunu bağla" onClick={() => { setProductsOpen(false); setActiveGroup(null); }} />
-          <div className={styles.shell} role="dialog" aria-label={t("nav.products", "Məhsullar")}>
-            <div className={styles.leftCol}>
-              {groups.map((group) => (
-                <button
-                  key={group.slug}
-                  type="button"
-                  className={`${styles.row} ${activeGroup === group.slug ? styles.rowOn : ""}`}
-                  aria-expanded={activeGroup === group.slug}
-                  onClick={() => setActiveGroup(group.slug)}
-                  onMouseEnter={() => setActiveGroup(group.slug)}
-                  onFocus={() => setActiveGroup(group.slug)}
-                >
-                  <img className={styles.thumb} src={group.image} alt="" />
-                  <span className={styles.rowText}>
-                    <strong>{labelFor(group.slug, group.key)}</strong>
-                  </span>
-                  <span className={styles.rowChevron}><Chevron /></span>
-                </button>
-              ))}
-              <Link className={styles.allLink} to={path("/mehsullar")}>
-                {t("nav.all_products", "Bütün məhsullar")} →
-              </Link>
-            </div>
-            {(() => {
-              const group = groups.find((entry) => entry.slug === activeGroup);
-              if (!group) return null;
-              const title = labelFor(group.slug, group.key);
-              return (
-                <div className={styles.sub} key={group.slug}>
-                  <button type="button" className={styles.close} aria-label="Bağla" onClick={() => { setProductsOpen(false); setActiveGroup(null); }}>×</button>
-                  <div className={styles.subList}>
-                    <p className={styles.subTitle}>{title}</p>
-                    <ul>
-                      {group.items.map((category) => (
-                        <li key={category.slug}>
-                          <Link to={path(`/mehsullar/${category.slug}`)}>
-                            <span className={styles.subLabel}>
-                              {iconForSlug(category.slug) ? <img src={iconForSlug(category.slug)} alt="" /> : null}
-                              {labelFor(category.slug, category.key)}
-                            </span>
-                            <Chevron size={14} />
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <Link className={styles.feature} to={path(`/mehsullar/${group.slug}`)}>
-                    <img src={group.image} alt="" />
-                    <span className={styles.featureText}>
-                      <strong>{title}</strong>
-                      <span className={styles.featureCta}>{t("nav.all_products", "Bütün məhsullar")} →</span>
-                    </span>
-                  </Link>
-                </div>
-              );
-            })()}
-          </div>
-        </>
-      ) : null}
       {menu === "mobile" ? (
         <div className={styles.mobile} role="dialog" aria-modal="true" aria-label="Mobil menyu">
           <div className={styles.mobileBar}>
@@ -350,14 +321,6 @@ export function Header() {
           </div>
         </div>
       ) : null}
-      {searchOpen ? (
-        <form className={styles.search} onSubmit={submitSearch} role="search">
-          <label htmlFor={searchId}>{t("nav.search")}</label>
-          <input id={searchId} value={query} onChange={(event) => setQuery(event.target.value)} autoFocus />
-          <button className="pill" type="submit">{t("nav.search")}</button>
-          <button type="button" className={styles.close} aria-label="Bağla" onClick={() => setSearchOpen(false)}>×</button>
-        </form>
-      ) : null}
     </header>
   );
 }
@@ -374,57 +337,10 @@ function SearchIcon() {
   );
 }
 
-function Flag({ code }: { code: Lang }) {
-  if (code === "az") {
-    return (
-      <svg className={styles.flag} viewBox="0 0 20 14" aria-hidden="true">
-        <rect width="20" height="4.67" fill="#00b5e2" />
-        <rect y="4.67" width="20" height="4.66" fill="#ef3340" />
-        <rect y="9.33" width="20" height="4.67" fill="#509e2f" />
-      </svg>
-    );
-  }
-  if (code === "ru") {
-    return (
-      <svg className={styles.flag} viewBox="0 0 20 14" aria-hidden="true">
-        <rect width="20" height="4.67" fill="#ffffff" />
-        <rect y="4.67" width="20" height="4.66" fill="#0039a6" />
-        <rect y="9.33" width="20" height="4.67" fill="#d52b1e" />
-      </svg>
-    );
-  }
-  if (code === "tr") {
-    return (
-      <svg className={styles.flag} viewBox="0 0 20 14" aria-hidden="true">
-        <rect width="20" height="14" fill="#e30a17" />
-        <circle cx="8" cy="7" r="3.2" fill="#ffffff" />
-        <circle cx="9" cy="7" r="2.5" fill="#e30a17" />
-      </svg>
-    );
-  }
-  return (
-    <svg className={styles.flag} viewBox="0 0 20 14" aria-hidden="true">
-      <rect width="20" height="14" fill="#012169" />
-      <path d="M0 0l20 14M20 0L0 14" stroke="#ffffff" strokeWidth="2.4" />
-      <path d="M0 0l20 14M20 0L0 14" stroke="#c8102e" strokeWidth="1.2" />
-      <path d="M10 0v14M0 7h20" stroke="#ffffff" strokeWidth="3.6" />
-      <path d="M10 0v14M0 7h20" stroke="#c8102e" strokeWidth="2" />
-    </svg>
-  );
+/** Orijinal bayraqlar: public/media/flags (flag-icons, MIT). İngilis dili üçün Britaniya bayrağı. */
+function flagSrc(code: Lang, ratio: "1x1" | "4x3") {
+  const country = code === "en" ? "gb" : code;
+  return `/media/flags/${country}-${ratio}.svg`;
 }
 
-function GlobeIcon() {
-  return (
-    <svg width="18" height="17" viewBox="0 0 18 17" fill="none" aria-hidden="true">
-      <path d="M1.28589 8.49944H5.5716M1.28589 8.49944C1.28589 12.7599 4.73969 16.2137 9.00018 16.2137M1.28589 8.49944C1.28589 4.23896 4.73969 0.785156 9.00018 0.785156M5.5716 8.49944H12.4287M5.5716 8.49944C5.5716 12.7599 7.10663 16.2137 9.00018 16.2137M5.5716 8.49944C5.5716 4.23896 7.10663 0.785156 9.00018 0.785156M12.4287 8.49944H16.7145M12.4287 8.49944C12.4287 4.23896 10.8937 0.785156 9.00018 0.785156M12.4287 8.49944C12.4287 12.7599 10.8937 16.2137 9.00018 16.2137M16.7145 8.49944C16.7145 4.23896 13.2607 0.785156 9.00018 0.785156M16.7145 8.49944C16.7145 12.7599 13.2607 16.2137 9.00018 16.2137" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
-function PhoneIcon() {
-  return (
-    <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <path d="M7.50246 2.25746C7.19873 1.49815 6.46332 1.00024 5.64551 1.00024H2.89474C1.8483 1.00024 1 1.84834 1 2.89478C1 11.7895 8.21078 19.0002 17.1055 19.0002C18.1519 19.0002 19 18.1519 19 17.1054L19.0005 14.3542C19.0005 13.5364 18.5027 12.8011 17.7434 12.4974L15.1069 11.4432C14.4249 11.1704 13.6483 11.2931 13.0839 11.7634L12.4035 12.3309C11.6089 12.9931 10.4396 12.9405 9.7082 12.209L7.79222 10.2913C7.06079 9.55986 7.00673 8.39158 7.66895 7.59693L8.23633 6.91654C8.70661 6.3522 8.83049 5.5754 8.55766 4.89334L7.50246 2.25746Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
