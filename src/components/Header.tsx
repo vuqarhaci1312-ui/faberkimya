@@ -6,23 +6,18 @@ import { useI18n } from "../i18n/I18nProvider";
 import { categoryTitleKey } from "../i18n/categoryKeys";
 import { stripLangPrefix, useLang, useLangPath } from "../i18n/langPath";
 import { categoryTree } from "../data/categoryTree";
-import iconFiles from "../data/vikan-icons.json";
-import { menuIconBySlug } from "../data/menuIcons";
+import { menuIconFile } from "../data/menuIcons";
+import { Chevron } from "./Chevron";
 import styles from "./Header.module.css";
 
 const groups = categoryTree.map((group) => ({
   key: group.parent.key,
   slug: group.parent.slug,
+  image: group.image,
   items: group.children,
 }));
 
-const fileByName = new Map(iconFiles.map((icon) => [icon.name, icon.file]));
-const fallbackIcon = iconFiles[0]?.file;
-
-function iconForSlug(slug: string) {
-  const name = menuIconBySlug[slug];
-  return (name && fileByName.get(name)) || fallbackIcon;
-}
+const iconForSlug = menuIconFile;
 
 export function Header() {
   const location = useLocation();
@@ -120,8 +115,14 @@ export function Header() {
       <nav className={styles.nav} aria-label="Əsas">
         <ul>
           <li>
-            <button type="button" aria-expanded={productsOpen} onClick={() => { setProductsOpen((open) => !open); setActiveGroup(null); }}>
+            <button
+              type="button"
+              className={`${styles.productsBtn} ${productsOpen ? styles.productsBtnOn : ""}`}
+              aria-expanded={productsOpen}
+              onClick={() => { setProductsOpen((open) => !open); setActiveGroup(groups[0]?.slug ?? null); }}
+            >
               {t("nav.products", "Məhsullar")}
+              <Chevron direction="down" size={14} />
             </button>
           </li>
           <li><NavLink to={path("/sirket")}>{t("nav.about", "Şirkət haqqında")}</NavLink></li>
@@ -174,9 +175,8 @@ export function Header() {
       {productsOpen ? (
         <>
           <button type="button" className={styles.scrim} aria-label="Menyunu bağla" onClick={() => { setProductsOpen(false); setActiveGroup(null); }} />
-          <div className={`${styles.shell} ${activeGroup ? styles.shellWide : ""}`} role="dialog" aria-label="Məhsullar">
+          <div className={styles.shell} role="dialog" aria-label={t("nav.products", "Məhsullar")}>
             <div className={styles.leftCol}>
-              <button type="button" className={styles.close} aria-label="Bağla" onClick={() => { setProductsOpen(false); setActiveGroup(null); }}>×</button>
               {groups.map((group) => (
                 <button
                   key={group.slug}
@@ -184,20 +184,53 @@ export function Header() {
                   className={`${styles.row} ${activeGroup === group.slug ? styles.rowOn : ""}`}
                   aria-expanded={activeGroup === group.slug}
                   onClick={() => setActiveGroup(group.slug)}
+                  onMouseEnter={() => setActiveGroup(group.slug)}
+                  onFocus={() => setActiveGroup(group.slug)}
                 >
-                  <span>{labelFor(group.slug, group.key)}</span>
-                  <Arrow />
+                  <img className={styles.thumb} src={group.image} alt="" />
+                  <span className={styles.rowText}>
+                    <strong>{labelFor(group.slug, group.key)}</strong>
+                  </span>
+                  <span className={styles.rowChevron}><Chevron /></span>
                 </button>
               ))}
+              <Link className={styles.allLink} to={path("/mehsullar")}>
+                {t("nav.all_products", "Bütün məhsullar")} →
+              </Link>
             </div>
-            {activeGroup ? (
-              <div className={styles.sub}>
-                {groups.find((group) => group.slug === activeGroup)?.items.map((category) => (
-                  <Link key={category.slug} to={path(`/mehsullar/${category.slug}`)}><img src={iconForSlug(category.slug)} alt="" />{labelFor(category.slug, category.key)}</Link>
-                ))}
-                <Link to={path("/mehsullar")}>{t("nav.all_products", "Bütün məhsullar")}</Link>
-              </div>
-            ) : null}
+            {(() => {
+              const group = groups.find((entry) => entry.slug === activeGroup);
+              if (!group) return null;
+              const title = labelFor(group.slug, group.key);
+              return (
+                <div className={styles.sub} key={group.slug}>
+                  <button type="button" className={styles.close} aria-label="Bağla" onClick={() => { setProductsOpen(false); setActiveGroup(null); }}>×</button>
+                  <div className={styles.subList}>
+                    <p className={styles.subTitle}>{title}</p>
+                    <ul>
+                      {group.items.map((category) => (
+                        <li key={category.slug}>
+                          <Link to={path(`/mehsullar/${category.slug}`)}>
+                            <span className={styles.subLabel}>
+                              {iconForSlug(category.slug) ? <img src={iconForSlug(category.slug)} alt="" /> : null}
+                              {labelFor(category.slug, category.key)}
+                            </span>
+                            <Chevron size={14} />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <Link className={styles.feature} to={path(`/mehsullar/${group.slug}`)}>
+                    <img src={group.image} alt="" />
+                    <span className={styles.featureText}>
+                      <strong>{title}</strong>
+                      <span className={styles.featureCta}>{t("nav.all_products", "Bütün məhsullar")} →</span>
+                    </span>
+                  </Link>
+                </div>
+              );
+            })()}
           </div>
         </>
       ) : null}
@@ -276,7 +309,10 @@ export function Header() {
                           setMobileScreen("items");
                         }}
                       >
-                        <span>{labelFor(group.slug, group.key)}</span>
+                        <span className={styles.mobileRowLabel}>
+                          <img className={styles.mobileThumb} src={group.image} alt="" />
+                          {labelFor(group.slug, group.key)}
+                        </span>
                         <Arrow />
                       </button>
                     </li>
@@ -301,7 +337,7 @@ export function Header() {
                         onClick={closeMobileMenu}
                       >
                         <span className={styles.mobileRowLabel}>
-                          <img src={iconForSlug(category.slug)} alt="" />
+                          {iconForSlug(category.slug) ? <img src={iconForSlug(category.slug)} alt="" /> : null}
                           {labelFor(category.slug, category.key)}
                         </span>
                         <Arrow />

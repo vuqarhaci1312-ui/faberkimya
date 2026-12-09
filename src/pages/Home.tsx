@@ -8,6 +8,9 @@ import { CertificatesSection } from "../components/CertificatesSection";
 import { HomeNewsSection } from "../components/HomeNewsSection";
 import { usePartners } from "../api/usePartners";
 import { company } from "../data/catalog";
+import { categoryTree } from "../data/categoryTree";
+import { Chevron } from "../components/Chevron";
+import { menuIconFile } from "../data/menuIcons";
 import styles from "./Home.module.css";
 
 const contactTopics = ["form.selection", "feature.support", "form.order", "form.partner"] as const;
@@ -35,6 +38,30 @@ export function HomePage() {
   const [topics, setTopics] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
   const [highlightIndex, setHighlightIndex] = useState(0);
+  const [railGroup, setRailGroup] = useState<string | null>(null);
+  const railTimer = useRef<number | undefined>(undefined);
+
+  function clearRailTimer() {
+    window.clearTimeout(railTimer.current);
+  }
+
+  /** İlk açılış dərhal; açıq ikən başqa qrupa keçid qısa gecikmə ilə — siçan panelə çəpinə gedəndə qrup dəyişməsin. */
+  function hoverRailGroup(slug: string) {
+    clearRailTimer();
+    if (!railGroup) {
+      setRailGroup(slug);
+      return;
+    }
+    railTimer.current = window.setTimeout(() => setRailGroup(slug), 180);
+  }
+
+  function leaveRail() {
+    clearRailTimer();
+    railTimer.current = window.setTimeout(() => setRailGroup(null), 300);
+  }
+
+  useEffect(() => () => window.clearTimeout(railTimer.current), []);
+  const railFlyout = categoryTree.find((group) => group.parent.slug === railGroup);
   const highlightsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -124,6 +151,55 @@ export function HomePage() {
 
   return (
     <>
+      <div className={styles.heroRow}>
+      <div className={styles.heroRailWrap} onMouseLeave={leaveRail}>
+      <nav className={styles.heroRail} onMouseEnter={() => { if (railGroup) clearRailTimer(); }} aria-label={t("nav.products", "Məhsullar")}>
+        <p className={styles.heroRailHead}>{t("nav.products", "Məhsullar")}</p>
+        <ul>
+          {categoryTree.map((group) => (
+            <li key={group.parent.slug}>
+              <Link
+                className={railGroup === group.parent.slug ? styles.heroRailOn : undefined}
+                to={path(`/mehsullar/${group.parent.slug}`)}
+                onMouseEnter={() => hoverRailGroup(group.parent.slug)}
+                onFocus={() => setRailGroup(group.parent.slug)}
+              >
+                <img className={styles.heroRailThumb} src={group.image} alt="" />
+                <span className={styles.heroRailText}>
+                  <strong>{t(group.parent.key)}</strong>
+                </span>
+                <Chevron size={14} />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {railFlyout ? (
+        <div className={styles.heroFlyout} key={railFlyout.parent.slug} onMouseEnter={clearRailTimer} onMouseMove={clearRailTimer}>
+          <div className={styles.heroFlyoutList}>
+            <p className={styles.heroRailHead}>{t(railFlyout.parent.key)}</p>
+            <ul>
+              {railFlyout.children.map((child) => (
+                <li key={child.slug}>
+                  <Link to={path(`/mehsullar/${child.slug}`)} onFocus={() => setRailGroup(railFlyout.parent.slug)}>
+                    <span className={styles.heroFlyoutLabel}>
+                      {menuIconFile(child.slug) ? (
+                        <span className={styles.heroFlyoutIcon}><img src={menuIconFile(child.slug)} alt="" /></span>
+                      ) : null}
+                      {t(child.key)}
+                    </span>
+                    <Chevron size={14} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link className={styles.heroFlyoutAll} to={path(`/mehsullar/${railFlyout.parent.slug}`)}>
+              {t("nav.all_products", "Bütün məhsullar")} →
+            </Link>
+          </div>
+        </div>
+      ) : null}
+      </div>
       <section className={styles.hero}>
         <img
           className={styles.heroImage}
@@ -142,6 +218,7 @@ export function HomePage() {
           </Link>
         </div>
       </section>
+      </div>
       <CategoryExplorer />
       <div className={styles.highlightsWrap}>
         <div ref={highlightsRef} className={styles.highlights} aria-label="Xidmət sahələri">

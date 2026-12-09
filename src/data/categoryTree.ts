@@ -4,6 +4,11 @@ export type MenuCategory = Category & { key: string };
 
 export type MenuGroup = {
   parent: MenuCategory;
+  /**
+   * Menyuda və ana səhifədəki kateqoriya sütununda görünən şəkil.
+   * Dəyişmək üçün yeni faylı public/media/category-lines/ qovluğuna qoyub yolu burada yeniləyin.
+   */
+  image: string;
   children: MenuCategory[];
 };
 
@@ -14,6 +19,7 @@ function item(slug: string, key: string): MenuCategory {
 export const categoryTree: MenuGroup[] = [
   {
     parent: item("pesekar-kimyevi", "menu.chemicals"),
+    image: "/media/category-lines/temizlik.png",
     children: [
       item("ferdi-gigiyena", "menu.chemicals.personal"),
       item("sanitar-qovsaq", "menu.chemicals.washroom"),
@@ -26,10 +32,12 @@ export const categoryTree: MenuGroup[] = [
   },
   {
     parent: item("pesekar-salfet", "menu.napkins"),
+    image: "/media/category-lines/kagiz-gigiyena-mehsullari.png",
     children: [item("fabex", "menu.napkins.fabex")],
   },
   {
     parent: item("pesekar-avadanliq", "menu.equipment"),
+    image: "/media/category-lines/temizlik-avadanligi.png",
     children: [
       item("uctemplast", "menu.equipment.uctemplast"),
       item("utp", "menu.equipment.utp"),
@@ -38,6 +46,7 @@ export const categoryTree: MenuGroup[] = [
   },
   {
     parent: item("pesekar-dispenser", "menu.dispensers"),
+    image: "/media/category-lines/dispenserler.png",
     children: [
       item("rulopak", "menu.dispensers.rulopak"),
       item("vialli", "menu.dispensers.vialli"),

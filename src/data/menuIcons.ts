@@ -1,3 +1,5 @@
+import iconFiles from "./vikan-icons.json";
+
 /** Vikan menu icons (category + application) matched to Faberkimya product groups. */
 export const menuIconBySlug: Record<string, string> = {
   "mətbəx": "Food Service, Restaurants, & Kitchens",
@@ -35,4 +37,22 @@ export const menuIconBySlug: Record<string, string> = {
   "seko": "Couplings",
   "gulsan": "Squeegees",
   "ateker": "Handles",
-};
+};
+const fileByName = new Map(iconFiles.map((icon) => [icon.name, icon.file]));
+const fallbackIcon = iconFiles[0]?.file ?? "";
+
+/** Alt kateqoriyalar üçün Tabler ikonları: public/media/menu-icons/<slug>.svg (siyahı həmin qovluqdakı README-dədir). */
+const menuIconSvgSlugs = new Set([
+  "ferdi-gigiyena", "sanitar-qovsaq", "umumi-temizlik", "camasirxana", "hovuz-temizliyi", "qida-istehsali", "aqro-heyvandarliq",
+]);
+
+/** Brend adları olan alt kateqoriyalar: ikon göstərilmir (loqo əlavə olunarsa burada qeyd edin). */
+const brandSlugs = new Set(["fabex", "uctemplast", "utp", "rindo", "rulopak", "vialli", "seko", "gulsan", "ateker"]);
+
+/** Menyu ikonunun faylı: əvvəl menu-icons, yoxdursa köhnə Vikan dəsti. */
+export function menuIconFile(slug: string) {
+  if (brandSlugs.has(slug)) return "";
+  if (menuIconSvgSlugs.has(slug)) return `/media/menu-icons/${slug}.svg`;
+  const name = menuIconBySlug[slug];
+  return (name && fileByName.get(name)) || fallbackIcon;
+}
